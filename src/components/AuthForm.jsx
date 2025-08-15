@@ -34,7 +34,6 @@ const AuthForm = () => {
                 const role = payload.role;
                 localStorage.setItem("role", role);
 
-                // 🔔 повідомляємо App про зміну ролі
                 window.dispatchEvent(new Event("role-change"));
 
                 if (role === "ROLE_ADMIN") navigate("/admin");
@@ -136,7 +135,7 @@ const AuthForm = () => {
                                     aria-label={showPassword ? "Приховати пароль" : "Показати пароль"}
                                     title={showPassword ? "Приховати пароль" : "Показати пароль"}
                                 >
-                                    {showPassword ? "🙈" : "👁️"}
+                                    {showPassword ? "🙈" : "👀"}
                                 </button>
                             </div>
                         </div>
@@ -144,6 +143,12 @@ const AuthForm = () => {
                         <button type="submit" className="btn btn-primary w-100">
                             {isLogin ? "Увійти" : "Зареєструватися"}
                         </button>
+
+                        {isLogin && (
+                            <div className="mt-2 text-center">
+                                <a href="/password/forgot" className="link-secondary">Забув пароль?</a>
+                            </div>
+                        )}
                     </form>
                 </div>
             </div>

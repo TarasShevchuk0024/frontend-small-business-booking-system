@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import React, {useEffect, useState} from "react";
+import {BrowserRouter as Router, Routes, Route, Navigate} from "react-router-dom";
 
 import AuthForm from "./components/AuthForm";
 import AdminDashboard from "./components/AdminDashboard";
@@ -20,6 +20,10 @@ import BusinessDetails from "./components/BusinessDetails";
 import AdminNavbar from "./components/AdminNavbar";
 import UserNavbar from "./components/UserNavbar";
 import UsersList from "./components/UsersList";
+import ChangeOwnPassword from "./components/ChangeOwnPassword";
+import ForgotPassword from "./components/ForgotPassword";
+import ResetPassword from "./components/ResetPassword";
+import UserProfile from "./components/UserProfile";
 
 const App = () => {
     const [role, setRole] = useState(localStorage.getItem("role"));
@@ -36,20 +40,24 @@ const App = () => {
 
     return (
         <Router>
-            {role === "ROLE_ADMIN" && <AdminNavbar />}
-            {role === "ROLE_USER" && <UserNavbar />}
+            {role === "ROLE_ADMIN" && <AdminNavbar/>}
+            {role === "ROLE_USER" && <UserNavbar/>}
 
             <Routes>
-                <Route path="/" element={<Navigate to="/login" replace />} />
+                <Route path="/" element={<Navigate to="/login" replace/>}/>
 
-                <Route path="/login" element={<AuthForm />} />
-                <Route path="/register" element={<AuthForm />} />
+                <Route path="/login" element={<AuthForm/>}/>
+                <Route path="/register" element={<AuthForm/>}/>
+
+                <Route path="/password/forgot" element={<ForgotPassword/>}/>
+                <Route path="/password/reset" element={<ResetPassword/>}/>
+                <Route path="/users/password-reset" element={<ResetPassword/>}/>
 
                 <Route
                     path="/user/businesses"
                     element={
                         <PrivateRoute requiredRole="ROLE_USER">
-                            <UserBusinessList />
+                            <UserBusinessList/>
                         </PrivateRoute>
                     }
                 />
@@ -57,7 +65,7 @@ const App = () => {
                     path="/user/businesses/:id/services"
                     element={
                         <PrivateRoute requiredRole="ROLE_USER">
-                            <UserServiceList />
+                            <UserServiceList/>
                         </PrivateRoute>
                     }
                 />
@@ -65,16 +73,33 @@ const App = () => {
                     path="/user/bookings"
                     element={
                         <PrivateRoute requiredRole="ROLE_USER">
-                            <UserBookingList />
+                            <UserBookingList/>
+                        </PrivateRoute>
+                    }
+                />
+                <Route
+                    path="/user/account/profile"
+                    element={
+                        <PrivateRoute requiredRole="ROLE_USER">
+                            <UserProfile/>
+                        </PrivateRoute>
+                    }
+                />
+                <Route
+                    path="/user/account/password"
+                    element={
+                        <PrivateRoute requiredRole="ROLE_USER">
+                            <ChangeOwnPassword/>
                         </PrivateRoute>
                     }
                 />
 
+                {/* ADMIN маршрути */}
                 <Route
                     path="/admin"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <AdminDashboard />
+                            <AdminDashboard/>
                         </PrivateRoute>
                     }
                 />
@@ -82,7 +107,7 @@ const App = () => {
                     path="/admin/businesses"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <BusinessList />
+                            <BusinessList/>
                         </PrivateRoute>
                     }
                 />
@@ -90,7 +115,7 @@ const App = () => {
                     path="/admin/businesses/new"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <BusinessCreateForm />
+                            <BusinessCreateForm/>
                         </PrivateRoute>
                     }
                 />
@@ -98,7 +123,7 @@ const App = () => {
                     path="/admin/businesses/:businessId"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <BusinessDetails />
+                            <BusinessDetails/>
                         </PrivateRoute>
                     }
                 />
@@ -106,7 +131,7 @@ const App = () => {
                     path="/admin/businesses/:businessId/services"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <ServiceList />
+                            <ServiceList/>
                         </PrivateRoute>
                     }
                 />
@@ -114,7 +139,7 @@ const App = () => {
                     path="/admin/businesses/:businessId/services/new"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <ServiceCreateForm />
+                            <ServiceCreateForm/>
                         </PrivateRoute>
                     }
                 />
@@ -122,7 +147,7 @@ const App = () => {
                     path="/admin/bookings"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <BookingList />
+                            <BookingList/>
                         </PrivateRoute>
                     }
                 />
@@ -130,7 +155,7 @@ const App = () => {
                     path="/admin/notifications"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <Notifications />
+                            <Notifications/>
                         </PrivateRoute>
                     }
                 />
@@ -138,7 +163,7 @@ const App = () => {
                     path="/admin/users"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <UsersList />
+                            <UsersList/>
                         </PrivateRoute>
                     }
                 />
@@ -146,7 +171,7 @@ const App = () => {
                     path="/admin/businesses/:businessId/edit"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <BusinessEditForm />
+                            <BusinessEditForm/>
                         </PrivateRoute>
                     }
                 />
@@ -154,13 +179,13 @@ const App = () => {
                     path="/admin/businesses/:businessId/services/:serviceId/edit"
                     element={
                         <PrivateRoute requiredRole="ROLE_ADMIN">
-                            <ServiceEditForm />
+                            <ServiceEditForm/>
                         </PrivateRoute>
                     }
                 />
             </Routes>
 
-            <Footer />
+            <Footer/>
         </Router>
     );
 };

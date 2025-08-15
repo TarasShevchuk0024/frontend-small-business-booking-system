@@ -52,10 +52,19 @@ const UsersList = () => {
     });
     const [busy, setBusy] = useState(false);
 
-    // 🔎 стейти для пошуку/фільтрів
     const [q, setQ] = useState("");
     const [roleFilter, setRoleFilter] = useState("ALL");
     const [statusFilter, setStatusFilter] = useState("ALL");
+
+    const [pwModal, setPwModal] = useState({
+        open: false,
+        userId: null,
+        email: "",
+        password: "",
+        confirm: "",
+        showPw: false,
+        showConf: false,
+    });
 
     const currentUserId = useMemo(() => getCurrentUserIdFromToken(), []);
 
@@ -77,7 +86,6 @@ const UsersList = () => {
         load();
     }, []);
 
-    // ✨ відфільтрований список
     const filteredUsers = useMemo(() => {
         const ql = q.trim().toLowerCase();
         return users.filter(u => {
@@ -119,17 +127,15 @@ const UsersList = () => {
     const saveUser = async () => {
         setBusy(true);
         try {
-            // Бекенд очікує snake_case + обовʼязковий status
             await api.put("/users", {
                 id: form.id,
                 first_name: form.firstName,
                 last_name: form.lastName,
                 email: form.email,
                 phone_number: form.phoneNumber,
-                type: form.type,      // ROLE_ADMIN | ROLE_USER
-                status: form.status,  // ACTIVE | BLOCKED | PENDING
+                type: form.type,
+                status: form.status,
             });
-
             setUsers((prev) => prev.map((u) => (u.id === form.id ? {...form} : u)));
             cancelEdit();
         } catch (e) {
@@ -159,6 +165,46 @@ const UsersList = () => {
         }
     };
 
+    const openPwModal = (u) => {
+        setPwModal({
+            open: true,
+            userId: u.id,
+            email: u.email,
+            password: "",
+            confirm: "",
+            showPw: false,
+            showConf: false,
+        });
+    };
+
+    const closePwModal = () => {
+        setPwModal((m) => ({...m, open: false, password: "", confirm: "", showPw: false, showConf: false}));
+    };
+
+    const submitAdminSetPassword = async () => {
+        if (pwModal.password.length < 8) {
+            alert("Пароль має містити щонайменше 8 символів.");
+            return;
+        }
+        if (pwModal.password !== pwModal.confirm) {
+            alert("Паролі не співпадають.");
+            return;
+        }
+        setBusy(true);
+        try {
+            await api.put(`/users/passwords/${pwModal.userId}`, {password: pwModal.password});
+            alert(`Пароль змінено для ${pwModal.email}`);
+            closePwModal();
+        } catch (e) {
+            const code = e?.response?.status;
+            const msg = e?.response?.data?.message || e?.response?.data?.error;
+            alert(`Не вдалося змінити пароль${code ? ` (${code})` : ""}${msg ? `: ${msg}` : ""}`);
+            console.error(e);
+        } finally {
+            setBusy(false);
+        }
+    };
+
     if (loading) return <div className="container mt-4">Завантаження...</div>;
 
     return (
@@ -176,22 +222,15 @@ const UsersList = () => {
                     />
                 </div>
                 <div className="col-6 col-md-3 col-lg-2">
-                    <select
-                        className="form-select"
-                        value={roleFilter}
-                        onChange={(e) => setRoleFilter(e.target.value)}
-                    >
+                    <select className="form-select" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
                         <option value="ALL">Всі ролі</option>
                         <option value="ROLE_ADMIN">ROLE_ADMIN</option>
                         <option value="ROLE_USER">ROLE_USER</option>
                     </select>
                 </div>
                 <div className="col-6 col-md-3 col-lg-2">
-                    <select
-                        className="form-select"
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
+                    <select className="form-select" value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}>
                         <option value="ALL">Всі статуси</option>
                         <option value="ACTIVE">ACTIVE</option>
                         <option value="BLOCKED">BLOCKED</option>
@@ -225,7 +264,7 @@ const UsersList = () => {
                             <th>Телефон</th>
                             <th>Роль</th>
                             <th>Статус</th>
-                            <th style={{width: 260}}>Дія</th>
+                            <th style={{width: 360}}>Дія</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -283,9 +322,17 @@ const UsersList = () => {
                         {u.status}
                       </span>
                                         </td>
-                                        <td className="d-flex gap-2">
+                                        <td className="d-flex flex-wrap gap-2">
                                             <button className="btn btn-sm btn-outline-primary" onClick={() => startEdit(u)}
                                                     disabled={busy}>Редагувати
+                                            </button>
+                                            <button
+                                                className="btn btn-sm btn-outline-secondary"
+                                                onClick={() => openPwModal(u)}
+                                                disabled={busy}
+                                                title="Задати новий пароль користувачу"
+                                            >
+                                                Змінити пароль
                                             </button>
                                             <button
                                                 className="btn btn-sm btn-outline-danger"
@@ -301,6 +348,70 @@ const UsersList = () => {
                         )}
                         </tbody>
                     </table>
+                </div>
+            )}
+
+            {pwModal.open && (
+                <div className="modal d-block" tabIndex="-1" style={{background: "rgba(0,0,0,.5)"}}>
+                    <div className="modal-dialog">
+                        <div className="modal-content">
+                            <div className="modal-header">
+                                <h5 className="modal-title">Змінити пароль для {pwModal.email}</h5>
+                                <button type="button" className="btn-close" onClick={closePwModal}/>
+                            </div>
+                            <div className="modal-body">
+                                <div className="mb-3">
+                                    <label className="form-label">Новий пароль</label>
+                                    <div className="input-group">
+                                        <input
+                                            type={pwModal.showPw ? "text" : "password"}
+                                            className="form-control"
+                                            value={pwModal.password}
+                                            onChange={(e) => setPwModal((m) => ({...m, password: e.target.value}))}
+                                            placeholder="Мін. 8 символів"
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            onClick={() => setPwModal(m => ({...m, showPw: !m.showPw}))}
+                                            aria-label={pwModal.showPw ? "Приховати пароль" : "Показати пароль"}
+                                            title={pwModal.showPw ? "Приховати пароль" : "Показати пароль"}
+                                        >
+                                            {pwModal.showPw ? "🙈" : "👀"}
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="mb-2">
+                                    <label className="form-label">Підтвердження пароля</label>
+                                    <div className="input-group">
+                                        <input
+                                            type={pwModal.showConf ? "text" : "password"}
+                                            className="form-control"
+                                            value={pwModal.confirm}
+                                            onChange={(e) => setPwModal((m) => ({...m, confirm: e.target.value}))}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-secondary"
+                                            onClick={() => setPwModal(m => ({...m, showConf: !m.showConf}))}
+                                            aria-label={pwModal.showConf ? "Приховати пароль" : "Показати пароль"}
+                                            title={pwModal.showConf ? "Приховати пароль" : "Показати пароль"}
+                                        >
+                                            {pwModal.showConf ? "🙈" : "👀"}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="modal-footer">
+                                <button className="btn btn-outline-secondary" onClick={closePwModal}
+                                        disabled={busy}>Скасувати
+                                </button>
+                                <button className="btn btn-primary" onClick={submitAdminSetPassword}
+                                        disabled={busy}>Зберегти пароль
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
